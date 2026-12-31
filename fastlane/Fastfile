@@ -1,0 +1,78 @@
+default_platform(:ios)
+
+username = ENV["FASTLANE_USER"]
+bundle_id = ENV["BUNDLE_ID"]
+export_method = ENV["EXPORT_METHOD"]
+
+platform :ios do
+  before_all do
+    UI.important "bundle_id = #{bundle_id}"
+    UI.important "export_method = #{export_method}"
+    setup_circle_ci
+  end
+
+  # Keep the original release lane: prepare signing; Flutter builds the IPA.
+  lane :release do
+    on_match
+    prepare_gym
+  end
+
+  lane :upload_app_store do
+    next unless export_method == "app-store"
+
+    app_store_connect_api_key(
+      key_id: ENV["ASC_KEY_ID"],
+      issuer_id: ENV["ASC_ISSUER_ID"],
+      key_filepath: "AuthKey_#{ENV["ASC_KEY_ID"]}.p8",
+      in_house: false
+    )
+
+    ipa_path = Dir[File.expand_path("../build/ios/ipa/*.ipa", __dir__)].first
+    UI.user_error!("IPA not found in build/ios/ipa") unless ipa_path
+
+    deliver(
+      ipa: ipa_path,
+      skip_metadata: true,
+      skip_screenshots: true,
+      precheck_include_in_app_purchases: false,
+      submit_for_review: false
+    )
+  end
+
+  lane :on_match do
+    app_store_connect_api_key(
+      key_id: ENV["ASC_KEY_ID"],
+      issuer_id: ENV["ASC_ISSUER_ID"],
+      key_filepath: "AuthKey_#{ENV["ASC_KEY_ID"]}.p8",
+      in_house: false
+    )
+
+    match(
+      git_branch: username,
+      username: username,
+      type: "appstore",
+      app_identifier: [bundle_id],
+      force_for_new_devices: true,
+      readonly: false
+    )
+
+    match(
+      git_branch: username,
+      username: username,
+      type: export_method.gsub("-", ""),
+      app_identifier: [bundle_id],
+      readonly: false
+    )
+  end
+
+  lane :prepare_gym do
+    update_code_signing_settings(
+      path: "ios/Runner.xcodeproj",
+      use_automatic_signing: false,
+      team_id: ENV.fetch("TEAM_ID", "9U2ZN8UG2U"),
+      targets: ["Runner"],
+      code_sign_identity: "Apple Distribution",
+      profile_name: "match AppStore #{bundle_id}"
+    )
+  end
+end

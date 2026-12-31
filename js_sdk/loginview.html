@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en" data-sdk-page="login">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Login</title>
+    <script src="./public/config.js" defer></script>
+    <script src="./local/bootstrap.js" defer></script>
+    <script src="./local/login.js" defer></script>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: Avenir, -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+        color: #1c203a;
+        -webkit-text-size-adjust: 100%;
+      }
+
+      * { box-sizing: border-box; }
+
+      html, body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+      }
+
+      body {
+        background: #e5fcff url("./public/login/background.png") center / 100% 100% no-repeat;
+      }
+
+      .login-view {
+        display: flex;
+        justify-content: center;
+        align-items: flex-start;
+        height: 100%;
+        padding: calc(80px + env(safe-area-inset-top))
+          calc(16px + env(safe-area-inset-right))
+          calc(158px + env(safe-area-inset-bottom))
+          calc(16px + env(safe-area-inset-left));
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      .login-card {
+        width: 100%;
+        max-width: 420px;
+        padding: 22px 16px;
+        border: 1px solid rgba(255, 255, 255, 0.72);
+        border-radius: 22px;
+        background: rgba(255, 255, 255, 0.82);
+        box-shadow: 0 11px 24px rgba(82, 41, 247, 0.12);
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 24px;
+      }
+
+      .brand__logo {
+        flex: 0 0 auto;
+        width: 39px;
+        height: 39px;
+        object-fit: contain;
+      }
+
+      .brand__name {
+        display: block;
+        color: #5229f7;
+        font-size: 18.5px;
+        font-weight: 900;
+        letter-spacing: -0.5px;
+      }
+
+      .brand__tagline {
+        margin: 2px 0 0;
+        color: #6a6f86;
+        font-size: 9.5px;
+      }
+
+      .login-card h1 {
+        margin: 0;
+        font-size: 28px;
+        font-weight: 900;
+        letter-spacing: -0.5px;
+      }
+
+      .login-card__subtitle {
+        margin: 7px 0 0;
+        color: #6a6f86;
+        font-size: 13.5px;
+        line-height: 1.55;
+      }
+
+      .login-actions {
+        position: fixed;
+        right: calc(24px + env(safe-area-inset-right));
+        bottom: calc(80px + env(safe-area-inset-bottom));
+        left: calc(24px + env(safe-area-inset-left));
+        max-width: 420px;
+        margin: 0 auto;
+      }
+
+      .quick-login {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        width: 100%;
+        min-height: 54px;
+        padding: 14px 16px;
+        border: 0;
+        border-radius: 16px;
+        background: linear-gradient(135deg, #6fa6ff 0%, #5229f7 100%);
+        box-shadow: 0 9px 16px rgba(82, 41, 247, 0.2);
+        color: #fff;
+        font: inherit;
+        font-size: 15px;
+        font-weight: 800;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      .quick-login:active:not(:disabled) { opacity: 0.8; }
+      .quick-login:focus-visible { outline: 2px solid #5229f7; outline-offset: 4px; }
+      .quick-login:disabled { opacity: 0.62; cursor: default; }
+
+      .quick-login__spinner {
+        flex: 0 0 auto;
+        width: 18px;
+        height: 18px;
+        border: 2px solid rgba(255, 255, 255, 0.3);
+        border-top-color: currentColor;
+        border-radius: 50%;
+        animation: quick-login-spin 0.8s linear infinite;
+      }
+
+      .quick-login__spinner[hidden] { display: none; }
+
+      .login-view__status {
+        position: absolute;
+        right: 0;
+        bottom: calc(100% + 12px);
+        left: 0;
+        margin: 0;
+        color: #e0577b;
+        font-size: 13px;
+        line-height: 1.5;
+        text-align: center;
+      }
+
+      .login-view__status:empty { display: none; }
+
+      @keyframes quick-login-spin { to { transform: rotate(360deg); } }
+
+      @media (max-height: 520px) {
+        .login-view { padding-top: calc(24px + env(safe-area-inset-top)); }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="login-view" aria-label="Login page">
+      <section class="login-card" aria-labelledby="loginTitle">
+        <header class="brand">
+          <img class="brand__logo" src="./public/login/app-logo.png" alt="" width="39" height="39" />
+          <div>
+            <strong class="brand__name">Meto</strong>
+            <p class="brand__tagline">Connect. Discover. Belong.</p>
+          </div>
+        </header>
+        <h1 id="loginTitle">Welcome back</h1>
+        <p class="login-card__subtitle">Sign in to keep your connections, events and conversations close.</p>
+      </section>
+      <div class="login-actions">
+        <button id="quickLogin" class="quick-login" type="button" aria-busy="false" aria-describedby="loginStatus">
+          <span id="quickLoginSpinner" class="quick-login__spinner" aria-hidden="true" hidden></span>
+          <span>Quick login</span>
+        </button>
+        <p id="loginStatus" class="login-view__status" role="status"></p>
+      </div>
+    </main>
+  </body>
+</html>

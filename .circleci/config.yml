@@ -1,0 +1,99 @@
+version: 2.1
+
+orbs:
+  flutter: circleci/flutter@3.0.0
+
+jobs:
+  build-flutter-ios:
+    macos:
+      xcode: "26.5"
+    resource_class: m4pro.medium
+    environment:
+      BUNDLE_ID: com.somie.joik
+      TEAM_ID: 9U2ZN8UG2U
+      SCHEME: Runner
+      APP_NAME: Somie
+      EXPORT_METHOD: app-store
+      ASC_KEY_ID: MSU2K6Y5M6
+      BUNDLE_FROZEN: "true"
+      COCOAPODS_DISABLE_STATS: "true"
+
+    steps:
+      - checkout
+
+      - run:
+          name: Set Git
+          command: |
+            git config --global user.email "ci@example.com"
+            git config --global user.name "CI Bot"
+
+      - run:
+          name: Install Ruby
+          command: |
+            # The Xcode image already includes rbenv and ruby-build.
+            # Reuse them to avoid upgrading Homebrew dependencies during CI.
+            rbenv install 3.3.6 --skip-existing
+            rbenv global 3.3.6
+            ruby_bin="$(rbenv prefix 3.3.6)/bin"
+            export PATH="$ruby_bin:$PATH"
+            ruby --version
+            # Persist only the Ruby path. Running rbenv init from BASH_ENV
+            # recursively initializes every Bash subprocess spawned by rbenv.
+            printf 'export PATH="%s:$PATH"\n' "$ruby_bin" >> "$BASH_ENV"
+
+      - run:
+          name: Install Bundler
+          command: |
+            bundler_version=$(awk '/BUNDLED WITH/{getline; gsub(/^[[:space:]]+/, ""); print}' Gemfile.lock)
+            gem install bundler --version "$bundler_version" --no-document
+            bundle config set path vendor/bundle
+            bundle install
+
+      - flutter/install_sdk:
+          channel: stable
+          version: 3.44.0
+
+      - run:
+          name: Install Flutter dependencies
+          command: |
+            flutter pub get --enforce-lockfile
+            flutter analyze --no-pub
+
+      - run:
+          name: Run Fastlane
+          command: bundle exec fastlane release
+
+      - run:
+          name: Flutter Build
+          no_output_timeout: 30m
+          command: |
+            gem install cocoapods --version 1.16.2 --no-document
+            flutter --version
+            pod --version
+            xcodebuild -version
+            flutter build ipa --release --no-pub \
+              --obfuscate --split-debug-info=debug-info \
+              --export-options-plist=build.plist
+            cd build/ios/ipa
+            zip ipa.zip ./*.ipa
+
+      - store_artifacts:
+          path: build/ios/ipa
+      - store_artifacts:
+          path: debug-info
+      - store_artifacts:
+          path: build/ios/archive/Runner.xcarchive/dSYMs
+
+      - run:
+          name: Upload IPA to App Store Connect
+          no_output_timeout: 30m
+          command: bundle exec fastlane upload_app_store
+
+workflows:
+  build-flutter-ios:
+    jobs:
+      - build-flutter-ios:
+          filters:
+            branches:
+              only:
+                - main
